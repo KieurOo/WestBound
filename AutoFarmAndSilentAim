@@ -1,0 +1,319 @@
+local ACTIVATE_URL = "https://pastebin.com/raw/WiL3fChb"
+
+local SILENT_AIM_URL = "https://raw.githubusercontent.com/Sebiy/WestWare/main/WestWareScript.lua"
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local playerGui = nil
+pcall(function()
+    if game:GetService("CoreGui") then
+        playerGui = game:GetService("CoreGui")
+    end
+end)
+if not playerGui or typeof(playerGui) ~= "Instance" then
+    playerGui = player:WaitForChild("PlayerGui")
+end
+
+local existing = playerGui:FindFirstChild("AutoFarm_Others_GUI")
+if existing then existing:Destroy() end
+
+local function new(class, props)
+    local inst = Instance.new(class)
+    if props then
+        for k,v in pairs(props) do inst[k] = v end
+    end
+    return inst
+end
+
+local screenGui = new("ScreenGui", {Name = "AutoFarm_Others_GUI", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
+screenGui.Parent = playerGui
+
+-- main frame
+local frame = new("Frame", {
+    Name = "MainFrame",
+    Size = UDim2.new(0, 480, 0, 260),
+    Position = UDim2.new(0.5, -240, 0.45, -130),
+    AnchorPoint = Vector2.new(0.5,0.5),
+    BackgroundColor3 = Color3.fromRGB(20, 18, 26),
+    BorderSizePixel = 0,
+})
+frame.Parent = screenGui
+new("UICorner", {CornerRadius = UDim.new(0,18), Parent = frame})
+new("UIStroke", {Thickness = 1, Color = Color3.fromRGB(84,32,200), Parent = frame})
+
+-- header
+local header = new("TextLabel", {
+    Parent = frame,
+    Size = UDim2.new(1, -28, 0, 44),
+    Position = UDim2.new(0, 14, 0, 12),
+    BackgroundTransparency = 1,
+    Text = "AutoFarm / Others",
+    Font = Enum.Font.GothamBold,
+    TextSize = 20,
+    TextColor3 = Color3.fromRGB(235,235,245),
+    TextXAlignment = Enum.TextXAlignment.Left,
+})
+new("TextLabel", {
+    Parent = frame,
+    Size = UDim2.new(1, -28, 0, 20),
+    Position = UDim2.new(0, 14, 0, 44),
+    BackgroundTransparency = 1,
+    Text = "All the scripts are not mine.",
+    Font = Enum.Font.Gotham,
+    TextSize = 13,
+    TextColor3 = Color3.fromRGB(175,175,195),
+    TextXAlignment = Enum.TextXAlignment.Left,
+})
+
+local btnContainer = new("Frame", {
+    Parent = frame,
+    Size = UDim2.new(1, -28, 0, 140),
+    Position = UDim2.new(0, 14, 0, 76),
+    BackgroundTransparency = 1,
+})
+new("UIListLayout", {Parent = btnContainer, Padding = UDim.new(0,12), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center})
+
+local function makeButton(text, width)
+    width = width or 140
+    local btn = new("TextButton", {
+        Parent = btnContainer,
+        Size = UDim2.new(0, width, 0, 48),
+        BackgroundColor3 = Color3.fromRGB(98, 45, 200),
+        Text = text,
+        Font = Enum.Font.GothamBlack,
+        TextSize = 16,
+        TextColor3 = Color3.fromRGB(255,255,255),
+        AutoButtonColor = false,
+    })
+    new("UICorner", {Parent = btn, CornerRadius = UDim.new(0,12)})
+    return btn
+end
+
+-- buttons
+local activateBtn = makeButton("ACTIVATE", 180)
+local silentAimBtn = makeButton("SILENT AIM", 140)
+local closeBtn = makeButton("CLOSE GUI", 120)
+
+local status = new("TextLabel", {
+    Parent = frame,
+    Size = UDim2.new(1, -28, 0, 20),
+    Position = UDim2.new(0,14,1,-36),
+    BackgroundTransparency = 1,
+    Text = "Status: Ready",
+    Font = Enum.Font.Gotham,
+    TextSize = 13,
+    TextColor3 = Color3.fromRGB(180,180,200),
+    TextXAlignment = Enum.TextXAlignment.Left,
+})
+
+local function tween(inst, props, t)
+    local info = TweenInfo.new(t or 0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    local tw = TweenService:Create(inst, info, props)
+    tw:Play()
+    return tw
+end
+
+local function showNotifier(titleText, bodyText, duration)
+    duration = duration or 3.5
+    local existing = screenGui:FindFirstChild("AF_Notifier")
+    if existing then existing:Destroy() end
+
+    local notify = new("Frame", {
+        Parent = screenGui,
+        Name = "AF_Notifier",
+        Size = UDim2.new(0, 340, 0, 80),
+        Position = UDim2.new(1, -360, 1, -120),
+        BackgroundColor3 = Color3.fromRGB(16,16,22),
+        BorderSizePixel = 0,
+    })
+    new("UICorner", {Parent = notify, CornerRadius = UDim.new(0,12)})
+    new("UIStroke", {Parent = notify, Thickness = 1, Color = Color3.fromRGB(80,30,190)})
+
+    new("TextLabel", {
+        Parent = notify,
+        Size = UDim2.new(1, -24, 0, 26),
+        Position = UDim2.new(0, 12, 0, 8),
+        BackgroundTransparency = 1,
+        Text = titleText or "AutoFarm",
+        Font = Enum.Font.GothamBold,
+        TextSize = 14,
+        TextColor3 = Color3.fromRGB(240,240,255),
+        TextXAlignment = Enum.TextXAlignment.Left,
+    })
+    new("TextLabel", {
+        Parent = notify,
+        Size = UDim2.new(1, -24, 0, 40),
+        Position = UDim2.new(0, 12, 0, 32),
+        BackgroundTransparency = 1,
+        Text = bodyText or "",
+        Font = Enum.Font.Gotham,
+        TextSize = 13,
+        TextColor3 = Color3.fromRGB(190,190,210),
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    })
+
+    notify.Position = UDim2.new(1, 20, 1, -120)
+    notify.BackgroundTransparency = 1
+    tween(notify, {Position = UDim2.new(1, -360, 1, -120), BackgroundTransparency = 0}, 0.36)
+
+    delay(duration, function()
+        tween(notify, {Position = UDim2.new(1, 20, 1, -120), BackgroundTransparency = 1}, 0.34).Completed:Wait()
+        if notify and notify.Parent then notify:Destroy() end
+    end)
+end
+
+local function fetchRaw(url)
+    -- syn.request
+    local ok, res = pcall(function()
+        if syn and syn.request then
+            local r = syn.request({Url = url, Method = "GET"})
+            return r and r.Body
+        end
+    end)
+    if ok and res and #res > 0 then return res end
+
+    ok, res = pcall(function()
+        if http and http.request then
+            local r = http.request({Url = url, Method = "GET"})
+            return r and r.Body
+        end
+    end)
+    if ok and res and #res > 0 then return res end
+
+    ok, res = pcall(function()
+        if request then
+            local r = request({Url = url, Method = "GET"})
+            return r and r.Body
+        end
+    end)
+    if ok and res and #res > 0 then return res end
+
+    ok, res = pcall(function()
+        return game:HttpGet(url)
+    end)
+    if ok and res and #res > 0 then return res end
+
+    ok, res = pcall(function()
+        return HttpService:GetAsync(url)
+    end)
+    if ok and res and #res > 0 then return res end
+
+    return nil, "No HTTP method available."
+end
+
+activateBtn.MouseButton1Click:Connect(function()
+    activateBtn.AutoButtonColor = false
+    activateBtn.Text = "FETCHING..."
+    status.Text = "Status: Fetching ACTIVATE script..."
+    local body, ferr = fetchRaw(ACTIVATE_URL)
+    if not body then
+        status.Text = "Status: Fetch failed"
+        activateBtn.Text = "ACTIVATE"
+        showNotifier("Fetch error", "Could not fetch ACTIVATE script: "..tostring(ferr), 5)
+        return
+    end
+
+    local func, loadErr = loadstring(body)
+    if not func then
+        status.Text = "Status: Load error"
+        activateBtn.Text = "ACTIVATE"
+        showNotifier("Load error", "Loadstring failed: "..tostring(loadErr), 5)
+        return
+    end
+
+    local ok, runErr = pcall(func)
+    if not ok then
+        status.Text = "Status: Runtime error"
+        activateBtn.Text = "ACTIVATE"
+        showNotifier("Runtime error", "Script runtime error: "..tostring(runErr), 6)
+        return
+    end
+
+    status.Text = "Status: Script ran (GUI stays visible)"
+    activateBtn.Text = "ACTIVATE"
+    showNotifier("Activate", "ACTIVATE script executed successfully..", 4)
+end)
+
+silentAimBtn.MouseButton1Click:Connect(function()
+    silentAimBtn.AutoButtonColor = false
+    silentAimBtn.Text = "FETCHING..."
+    status.Text = "Status: Fetching SILENT AIM script..."
+    local body, ferr = fetchRaw(SILENT_AIM_URL)
+    if not body then
+        status.Text = "Status: Fetch failed"
+        silentAimBtn.Text = "SILENT AIM"
+        showNotifier("Fetch error", "Could not fetch SILENT AIM script: "..tostring(ferr), 5)
+        return
+    end
+
+    local func, loadErr = loadstring(body)
+    if not func then
+        status.Text = "Status: Load error"
+        silentAimBtn.Text = "SILENT AIM"
+        showNotifier("Load error", "Loadstring failed: "..tostring(loadErr), 5)
+        return
+    end
+
+    local ok, runErr = pcall(func)
+    if not ok then
+        status.Text = "Status: Runtime error"
+        silentAimBtn.Text = "SILENT AIM"
+        showNotifier("Runtime error", "Script runtime error: "..tostring(runErr), 6)
+        return
+    end
+
+    status.Text = "Status: Script ran."
+    silentAimBtn.Text = "SILENT AIM"
+    showNotifier("Silent Aim", "SILENT AIM script executed successfully..", 4)
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+    -- graceful exit animation
+    tween(frame, {Position = frame.Position + UDim2.new(0,0,-0.08), BackgroundTransparency = 1}, 0.32)
+    wait(0.34)
+    if screenGui and screenGui.Parent then screenGui:Destroy() end
+end)
+
+local dragging = false
+local dragInput
+local dragStart
+local startPos
+
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+header.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.TouchMoved then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+frame.Position = UDim2.new(0.5, -240, 0.25, -130)
+frame.BackgroundTransparency = 1
+frame.Size = UDim2.new(0, 380, 0, 200)
+tween(frame, {Position = UDim2.new(0.5, -240, 0.45, -130), BackgroundTransparency = 0, Size = UDim2.new(0,480,0,260)}, 0.45)
+
+status.Text = "Status: Ready"
